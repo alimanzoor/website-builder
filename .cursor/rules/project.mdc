@@ -1,0 +1,13 @@
+---
+description: Restaurant website builder project conventions
+alwaysApply: true
+---
+
+Read @AGENTS.md for full project context, including:
+
+- The two-system styling architecture (Tailwind for editor chrome, generated CSS for user-built sites)
+- Responsive breakpoint system (mobile-first, 3 breakpoints)
+- Folder structure and naming conventions
+- What NOT to do
+
+Always reference AGENTS.md before making architectural decisions or adding new patterns.

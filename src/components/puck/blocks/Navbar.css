@@ -1,0 +1,301 @@
+/*
+ * Navbar structural CSS. Co-located with Navbar.tsx because these selectors
+ * are specific to this block (`.navbar-inner`, `.navbar-hamburger`, etc.) —
+ * keeping them with the component avoids polluting globals.css with
+ * block-specific names. Imported by Navbar.tsx; Next.js bundles it
+ * automatically wherever Navbar is rendered (editor or preview).
+ *
+ * This is structural styling (layout, hamburger visibility, mobile panel
+ * positioning) — not user-controllable, so Tailwind / plain CSS is allowed
+ * per the two-system styling rule. User-controllable bits (background,
+ * padding, margin, border-radius) come from inline style + generated CSS
+ * driven by the Section's prop fields.
+ *
+ * Source order matters here. All base (mobile-first) rules go first; the
+ * `@media (min-width: 768px)` block lives at the bottom so its rules win
+ * specificity ties on tablet+. Putting the media query before the base
+ * rules would mean the base `display: inline-flex` on `.navbar-hamburger`
+ * overrides the media-query `display: none` (equal specificity, later
+ * wins) — the hamburger would then show on every breakpoint.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Base (mobile-first) layout                                         */
+/* ------------------------------------------------------------------ */
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* `flex-wrap` lets the mobile dropdown panel break onto a new line below
+   * the navbar row when open, instead of being squeezed in beside the
+   * hamburger. The center/right slots are hidden on mobile and the panel
+   * has `width: 100%`, so on mobile we effectively get two rows: [brand,
+   * hamburger] and [panel]. On tablet+ the panel is hidden so wrapping
+   * never triggers. */
+  flex-wrap: wrap;
+  gap: 16px;
+  position: relative;
+}
+
+.navbar-left,
+.navbar-center,
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.navbar-center {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Slot wrappers below own their own `justify-content` rather than relying
+ * on the parent (.navbar-left/center/right) to position a content-sized
+ * child. Reason: in the editor, Puck's DropZone CSS module forces
+ * `width: 100%` on every slot element, so `.navbar-brand`,
+ * `.navbar-links`, and `.navbar-actions` stretch to fill their parent
+ * column. With the slot at full width, the parent's `justify-content`
+ * has nothing to push around — children would pin to flex-start
+ * (visually left) regardless of which column they're in. Setting
+ * justify-content directly on the slot keeps the editor layout matching
+ * preview. */
+
+/* Slot wrapper for the navbar's BrandHeading children. Inline Headings
+ * sit flush in the row; if the user duplicates the brand heading the
+ * `gap` keeps them from colliding. */
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+/* Slot wrapper for the navbar's Link children. Lays them out as a
+ * horizontal row on tablet+; on mobile the whole `.navbar-center`
+ * region is hidden via the rule below, so the row collapses with
+ * its parent. Mobile menu rendering of these same links is a
+ * separate, future concern (see the empty `.navbar-mobile-panel`
+ * placeholder). */
+.navbar-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+/* Right-side CTA group. Identical layout to .navbar-links today; kept as
+ * a separate class so future divergence (e.g. a different gap, button-
+ * style spacing) doesn't require touching every NavLink usage. */
+.navbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.navbar-right {
+  justify-content: flex-end;
+}
+
+/* On mobile, only the brand + hamburger render until the menu opens. The
+ * tablet+ media query below restores center/right as always-visible rows. */
+.navbar-center,
+.navbar-right {
+  display: none;
+}
+
+.navbar-left {
+  order: 1;
+}
+
+.navbar-hamburger {
+  order: 2;
+  margin-left: auto;
+}
+
+.navbar-center {
+  order: 3;
+}
+
+.navbar-right {
+  order: 4;
+}
+
+/* Use the empty mobile panel as the open-state marker, while keeping a
+ * single render of each Puck slot. Duplicating <Links /> / <Actions /> for
+ * mobile would create duplicate editor dropzones for the same data. */
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-center,
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-right {
+  display: flex;
+  flex-basis: 100%;
+  width: 100%;
+}
+
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-center {
+  justify-content: flex-start;
+}
+
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-right {
+  justify-content: flex-start;
+}
+
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-links,
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-actions {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-links > .puck-link,
+.navbar-inner:has(.navbar-mobile-panel.is-open) .navbar-actions > .puck-link {
+  width: 100%;
+}
+
+/*
+ * Hamburger button. Reset native button chrome and set up positioning for
+ * the three animated bars inside. Visible on mobile only — the tablet+
+ * media query at the bottom of this file flips it back to `display: none`.
+ */
+.navbar-hamburger {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  border-radius: 6px;
+}
+
+.navbar-hamburger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/*
+ * Animated three-bar icon. The bars are absolutely positioned inside a
+ * fixed-size box so the CSS transforms for the open state can pivot
+ * around the icon's center. Closed state: 3 horizontal bars, top/middle/
+ * bottom. Open state: top rotates to the descending diagonal of an X,
+ * middle fades, bottom rotates to the ascending diagonal.
+ */
+.hamburger-icon {
+  position: relative;
+  display: inline-block;
+  width: 22px;
+  height: 16px;
+}
+
+.hamburger-icon > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+  transition:
+    transform 200ms ease,
+    opacity 150ms ease;
+  transform-origin: center;
+}
+
+.hamburger-icon > span:nth-child(1) {
+  top: 0;
+}
+
+.hamburger-icon > span:nth-child(2) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.hamburger-icon > span:nth-child(3) {
+  bottom: 0;
+}
+
+/* Open state — fold into an X. */
+.hamburger-icon.is-open > span:nth-child(1) {
+  /* Move from top edge to vertical center, then rotate 45deg. */
+  transform: translateY(7px) rotate(45deg);
+}
+
+.hamburger-icon.is-open > span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-icon.is-open > span:nth-child(3) {
+  /* Mirror image of bar 1 — move up to center and rotate -45deg. */
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/*
+ * Mobile dropdown panel — hidden by default; `is-open` reveals it. On
+ * tablet+ the media query below force-hides it regardless of `is-open`,
+ * so a stale-open state from a mobile resize doesn't leak into desktop.
+ */
+.navbar-mobile-panel {
+  display: none;
+  /* `flex-basis: 100%` forces this child onto its own row in the wrapping
+   * flex container, even when the previous row's content is narrow. */
+  flex-basis: 100%;
+  width: 100%;
+}
+
+.navbar-mobile-panel.is-open {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tablet+ overrides (>= 768px)                                       */
+/* ------------------------------------------------------------------ */
+
+@media (min-width: 768px) {
+  /* Restore the slots that were collapsed on mobile. `flex` matches the
+   * base `.navbar-left, .navbar-center, .navbar-right` declaration — we
+   * just need to undo the mobile `display: none`. */
+  .navbar-center,
+  .navbar-right {
+    display: flex;
+    flex-basis: auto;
+    width: auto;
+  }
+
+  .navbar-left,
+  .navbar-hamburger,
+  .navbar-center,
+  .navbar-right {
+    order: 0;
+  }
+
+  .navbar-hamburger {
+    margin-left: 0;
+  }
+
+  .navbar-links,
+  .navbar-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /* Hide the hamburger entirely on tablet+. Same specificity as the base
+   * rule (single class), but later in source order — wins the tie. */
+  .navbar-hamburger {
+    display: none;
+  }
+
+  /* Force-hide the mobile panel regardless of `is-open`. The base
+   * `.navbar-mobile-panel.is-open` selector has higher specificity (two
+   * classes), so we need `!important` here to overpower it across viewport
+   * resizes. The local React state can't tell us a resize happened. */
+  .navbar-mobile-panel,
+  .navbar-mobile-panel.is-open {
+    display: none !important;
+  }
+}
