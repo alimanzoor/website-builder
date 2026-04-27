@@ -19,6 +19,12 @@ type TemplateEntry = Omit<Template, 'id' | 'data'> & {
 const emptyData: PuckData = { content: [], root: { props: {} } };
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
+  blank: {
+    id: 'blank',
+    name: 'Blank Site',
+    description: 'Start from scratch with an empty canvas.',
+    data: emptyData,
+  },
   'lumiere-template': {
     slug: 'lumiere-template',
     name: 'Lumière',
@@ -8688,9 +8694,9 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
 };
 
 export function listTemplates(): Template[] {
-  return Object.entries(TEMPLATES).map(([id, template]) =>
-    normalizeTemplate(id, template),
-  );
+  return Object.entries(TEMPLATES)
+    .filter(([id]) => id !== 'blank')
+    .map(([id, template]) => normalizeTemplate(id, template));
 }
 
 export function getTemplate(id: string): Template | undefined {
